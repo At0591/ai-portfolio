@@ -1,6 +1,6 @@
 # PixelPolish sales agent
 
-PixelPolish is a small photo-editing studio I run with my co-founder. We edit listing photos for Airbnb hosts, boutique hotels and coworking spaces. Finding clients meant hours of looking up each business, checking their photos and writing an email that did not sound copy-pasted.
+I co-founded PixelPolish to edit listing photos for Airbnb hosts, boutique hotels and coworking spaces. Finding clients meant hours of looking up each business, checking their photos and writing an email that did not sound copy-pasted.
 
 This script does that first pass for me. I give it a CSV of businesses. For each one it reads their website and runs two web searches. Then it asks an LLM to score how well they fit and to draft a short email and follow-up. I read every draft before anything gets sent.
 
