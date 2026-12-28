@@ -1,8 +1,12 @@
 # Dum Biryani Rasoi menu assistant
 
-Dum Biryani Rasoi is the cloud kitchen I run in Four Bungalows, Andheri West. Customers order on Zomato, Swiggy, Magicpin, WhatsApp and by phone. Before ordering, many ask about price and spice. They also ask how many people a dish feeds, and whether we deliver to their area.
+I run Dum Biryani Rasoi, a biryani kitchen in Four Bungalows, Andheri West. This assistant answers its customers: what a dish costs, how many it feeds, how spicy it is and whether we deliver to them.
 
-This assistant answers them from the kitchen's real menu of 79 dishes. It also knows the meal plans, the opening hours and where we deliver. Each reply quotes the exact dish and price. When a dish is not on the menu, it says so and suggests the closest one. To order, it sends the customer to an app or to WhatsApp. When a customer lists what they want, it adds up the order and prepares a WhatsApp message they can send to the kitchen.
+[Try the live version on the kitchen's website](https://www.dumbiryanirasoi.in/#ask). Ask it for 2 chicken biryanis, and it prices the order and opens WhatsApp with the message typed out.
+
+AI can get a price wrong, so every price is checked against the menu before the reply goes out. When a dish isn't on the menu, it says so and suggests the closest one.
+
+This folder holds the first version, in Python. It searches the menu for each question (RAG). The website version is simpler: the whole menu fits in the prompt, so there is nothing to search. Both check prices in code.
 
 ## Step by step
 

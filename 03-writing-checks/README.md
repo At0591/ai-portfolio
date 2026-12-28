@@ -1,6 +1,6 @@
 # Writing checks
 
-My website, CV and business websites all pass these checks before I publish them. This folder holds the checks and a test that measures how well they work.
+I run these checks on my website, CV and business websites before I publish. To see how well they work, I hid a mistake in each of 30 sentences. The rules caught 27.
 
 ## Results
 
@@ -20,7 +20,7 @@ I wrote the 60 test sentences myself. They show that the checks work on my kind 
 
 ## How it works
 
-1. **Vale** applies the house rules in `styles/`. They cover British spelling, sentence case in headings and plain words from the GOV.UK guidance. They also ban contractions, dashes, ampersands and the few signs of AI writing a reader notices.
+1. **Vale** applies the house rules in `styles/`. They cover British spelling, sentence case in headings and plain words from the GOV.UK guidance. They also ban contractions, dashes, ampersands and the few signs of AI writing a reader notices. Since December 2026 I allow contractions everywhere except my CV. This folder keeps the stricter rules the test was run with.
 2. **LanguageTool** checks grammar and spelling (`grammar.py`). It runs as a server on my own computer, so no text leaves it.
 3. **The AI proofreader** (`proofread.py`) only points out mistakes. It never rewrites anything. A model from a different company to the one that drafts my text reads the text 3 times. A mistake counts when 2 of the 3 readings agree and the quoted words really appear in the text.
 4. **The sentence case check** (`sentence_case.py`) covers what Vale does not read: page titles, buttons, links, form labels and email subject lines. On my business site it found 6 title-case slips, which are now fixed.

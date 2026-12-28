@@ -1,8 +1,8 @@
 # PixelPolish sales agent
 
-I co-founded PixelPolish to edit listing photos for Airbnb hosts, boutique hotels and coworking spaces. Finding clients meant hours of looking up each business, checking their photos and writing an email that did not sound copy-pasted.
+A cold email only works if it's about the person reading it, and that takes research. This agent does the first pass for PixelPolish, the photo editing project I co-founded for hotel and rental listings.
 
-This script does that first pass for me. I give it a CSV of businesses. For each one it reads their website and runs two web searches. Then it asks an LLM to score how well they fit and to draft a short email and follow-up. I read every draft before anything gets sent.
+Give it a list of businesses. It reads each website, runs two web searches, scores how well the business fits and drafts a short email with a follow-up. If the research points to a different business, it skips the lead. It never sends anything. A person reads every draft first.
 
 ## Step by step
 
@@ -15,9 +15,9 @@ This script does that first pass for me. I give it a CSV of businesses. For each
    * the email
    * a follow-up
 3. Checks the JSON against a Pydantic model. Then it checks the email for length, hype words and exclamation marks. It also checks whether the email mentions a real fact about the business and whether it copied sentences from the prompt. If anything fails, the model gets one rewrite. Whatever still fails is flagged in the output for me to look at first.
-4. Saves a CSV sorted by fit score (I import this into Instantly) and a Markdown file I use for review.
+4. Saves a CSV sorted by fit score and a Markdown file for review.
 
-If nothing useful turns up online, it skips the business instead of writing a vague email.
+If nothing turns up online, it skips the business too.
 
 ## Example
 
@@ -35,7 +35,7 @@ A real run on Abode Bombay, using a free model. It scored the fit 7 out of 10 an
 
 I kept the AI to one step. Searching and reading pages is ordinary code, so it is cheap, predictable and easy to debug. The model only does the part that needs judgement: deciding whether a business is a good fit and writing to them.
 
-It runs on OpenRouter. That means I can switch models by changing one line in `.env`. Free models work, and a cheap paid model gives more consistent writing for about a tenth of a cent per business.
+It runs on OpenRouter. That means I can switch models by changing one line in `.env`. Free models work. Claude Haiku 5.5 is faster and costs about $0.002 per business.
 
 The model is told to use only facts from the research. Each draft lists the facts it relied on, so I can check them quickly before sending.
 
@@ -50,7 +50,7 @@ The `compare_models.py` script researches each business once and gives the same 
 | `deepseek/deepseek-v4.1-flash` | 2 of 2 | 8, 8 | $0.0053 | 16s |
 | `openai/gpt-6-luna` | 2 of 2 | 9, 8 | $0.0032 | 13s |
 
-All four passed the automatic checks, so I read the emails myself. I went with Claude Haiku 5.5. It picked out the most specific detail: a treehouse room at Ahilya by the Sea that the others ignored. It also scored fit more cautiously and was the fastest. DeepSeek wrote well too, but it added a guess about how the photos were taken. The sample was only two businesses, so I will rerun this on twenty.
+All four passed the automatic checks, so I read the emails myself. I went with Claude Haiku 5.5. It picked out the most specific detail: a treehouse room at Ahilya by the Sea that the others ignored. It also scored fit more cautiously and was the fastest. DeepSeek wrote well too, but it added a guess about how the photos were taken. Two businesses is a small sample, so treat this as a first look.
 
 ## Running it
 
@@ -86,6 +86,4 @@ Python, OpenRouter, ddgs (DuckDuckGo search), httpx, BeautifulSoup, Pydantic
 ## Still to do
 
 * Run it on 20 real prospects and track how many of them reply
-* Pull prospects from Apify (Google Maps and Airbnb) instead of typing them in
-* Send approved drafts straight to Instantly through its API
 * Rerun the model comparison on twenty businesses and score the emails blind

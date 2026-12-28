@@ -2,16 +2,15 @@
 
 [![tests](https://github.com/At0591/ai-portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/At0591/ai-portfolio/actions/workflows/tests.yml)
 
-These are things I have built while moving from sales and operations into AI automation. Most of them come from businesses I run. Each one solves a problem I had myself.
+I run a biryani kitchen in Mumbai and co-founded a photo editing project called PixelPolish. These are the AI tools I built for them, with the tests and the mistakes they found.
 
-| Project | What it does | Status |
+| Project | What it does | Where it stands |
 |---|---|---|
-| [PixelPolish sales agent](01-ai-sales-agent/) | Researches hotels and Airbnb hosts online and scores how well each fits. Drafts outreach emails for me to review | Working |
-| [Dum Biryani Rasoi menu assistant](02-dbr-menu-assistant/) | Answers menu questions from my cloud kitchen's real menu with RAG and adds up orders for WhatsApp. Runs behind a webhook in n8n | Working |
-| [Writing checks](03-writing-checks/) | Checks my public writing with house rules in Vale, a local LanguageTool server and an AI proofreader that only flags mistakes. A test of 60 sentences measures how well they work | Working |
-| Document Q&A bot | Finds answers in a company's own documents and shows the sources, behind a small API | Planned |
-| n8n automations | CRM, email and invoice workflows with AI steps that a small business can reuse | Planned |
-| [KindRise](https://github.com/At0591/morning-ritual) | My gentle alarm app for Android (React Native, Expo and a native Kotlin alarm module); code in its own repo | Before launch |
+| [Menu assistant](02-dbr-menu-assistant/) | Answers customers from my kitchen's real menu, checks every price and adds up the order | A version is live at [dumbiryanirasoi.in](https://www.dumbiryanirasoi.in/#ask) |
+| [Sales agent](01-ai-sales-agent/) | Reads a business's website, scores the fit and drafts an email for a person to approve | Works. No email from it has been sent yet |
+| [Writing checks](03-writing-checks/) | Catches grammar slips and stiff writing in my public text | I use it before I publish |
+
+My Android alarm app, [KindRise](https://github.com/At0591/morning-ritual), has its own repository.
 
 ## Setup
 
