@@ -42,5 +42,13 @@
   {"answer": "We are open from 12 PM to 4 PM and 7 PM to 1 AM.", "ok": true},
   {"answer": "No, the Mutton Dum Biryani - Half is not ₹139. It is ₹299.", "question": "is the half mutton biryani 139?", "ok": true, "why": "denies the customer's number"},
   {"answer": "Yes, the Mutton Dum Biryani - Half is ₹139.", "question": "is the half mutton biryani 139?", "ok": false, "why": "agrees with a wrong number"},
-  {"answer": "Mutton Dum Biryani - Half is not ₹139.", "ok": false, "why": "the customer never said ₹139"}
+  {"answer": "Mutton Dum Biryani - Half is not ₹139.", "ok": false, "why": "the customer never said ₹139"},
+  {"answer": "Sure. Two Chicken Dum Biryani - Half at ₹139 each and one Raita at ₹10 come to ₹288.", "total": 288, "ok": true, "why": "order total"},
+  {"answer": "Egg Roll is ₹120 each, so 3 come to ₹360, and Pepsi is ₹20 each, so 2 come to ₹40.", "ok": true, "why": "correct sums"},
+  {"answer": "Egg Roll is ₹120 each, so 3 come to ₹340.", "ok": false, "why": "wrong sum"},
+  {"answer": "Egg Roll is ₹360, so 3 come to ₹360.", "ok": false, "why": "line total given as the price of one"},
+  {"answer": "Two Mutton Dum Biryani - Full come to ₹798 (₹399 each).", "ok": true},
+  {"answer": "2 Mutton Dum Biryani - Full at ₹399 each is ₹798.", "order": [{"name": "Mutton Dum Biryani - Full", "qty": 2}], "ok": true, "why": "matches the order"},
+  {"answer": "Mutton Dum Biryani - Full is ₹798 each.", "order": [{"name": "Mutton Dum Biryani - Full", "qty": 2}], "ok": false, "why": "line total called the price of one"},
+  {"answer": "Mutton Dum Biryani - Half is ₹798.", "order": [{"name": "Mutton Dum Biryani - Full", "qty": 2}], "ok": false, "why": "total of another size"}
 ]

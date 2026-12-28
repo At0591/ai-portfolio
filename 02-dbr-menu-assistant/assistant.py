@@ -143,13 +143,15 @@ def check_reply(reply: Reply, hits: list[rag.Hit], menu_names: dict[str, dict],
             problems.append(f'"{name}" is not a dish on the menu; use exact names from the context')
         elif name.lower() not in context.lower():
             problems.append(f'"{name}" was not in the search results; only mention dishes from the context')
-    bad = sorted(rupee_amounts(reply.answer) - allowed_amounts(context, extra_amounts))
+    prices = prices or PriceChecker(list(menu_names.values()), context)
+    orders = {o.name: o.qty for o in reply.order_items}
+    wrong = prices.check(reply.answer, question, next(iter(extra_amounts), None), orders)
+    # Order amounts such as "3 come to ₹360" are not in the context, so they count only if they check out.
+    bad = sorted(rupee_amounts(reply.answer) - allowed_amounts(context, extra_amounts)) if wrong else []
     if bad:
         problems.append("these amounts are not in the menu context: " + ", ".join(f"₹{a:g}" for a in bad)
                         + ". Quote only menu prices and leave totals to the system")
-    else:  # real amounts, but are they next to the right dish?
-        prices = prices or PriceChecker(list(menu_names.values()), context)
-        problems += prices.check(reply.answer, question, next(iter(extra_amounts), None))
+    problems += wrong
     if len(reply.answer.split()) > 120:
         problems.append("answer is too long; keep it under 90 words")
     if re.search(r"https?://|wa\.me|\+91", reply.answer):

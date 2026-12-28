@@ -142,7 +142,8 @@ PRICE_CASES = json.loads((HERE / "evals" / "price_cases.json").read_text(encodin
 
 @pytest.mark.parametrize("case", PRICE_CASES, ids=[c["answer"][:60] for c in PRICE_CASES])
 def test_each_price_must_belong_to_its_own_dish(prices, case):
-    problems = prices.check(case["answer"], case.get("question", ""), case.get("total"))
+    problems = prices.check(case["answer"], case.get("question", ""), case.get("total"),
+                            {o["name"]: o["qty"] for o in case.get("order", [])})
     assert (not problems) == case["ok"], problems
 
 

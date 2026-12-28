@@ -25,7 +25,11 @@ KG = re.compile(r"\b(?:\d+ ?)?(?:kg|kilo|kilogram)\b", re.I)
 KG_AFTER = re.compile(r"^\s*(?:per|a|/|for (?:1|a|one))\s*(?:kg|kilo|kilogram)\b", re.I)
 DIET = re.compile(r"\b(non-veg|veg|vegetarian|chicken)\b", re.I)
 DIET_AFTER = re.compile(r"^[^.,;₹]{0,30}?(?:\b(?:for|with)|\()\s*(?:the )?(non-veg|veg|vegetarian|chicken)\b", re.I)
-TOTAL_BEFORE = re.compile(r"(?:total|comes to|altogether|in all)[^.₹]{0,30}$", re.I)
+TOTAL_BEFORE = re.compile(r"(?:total|comes? to|altogether|in all)[^.₹]{0,30}$", re.I)
+EACH_AFTER = re.compile(r"^\s*(?:each|apiece)\b", re.I)
+WORD_NUMBERS = {w: n for n, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
+# "so 3 come to ₹360"
+COMES_TO = re.compile(r"(?<![₹\d,.\w])(\d+|" + "|".join(WORD_NUMBERS) + r")\b[^.₹\d]{0,60}?\bcomes? to\s*$", re.I)
 BUDGET_BEFORE = re.compile(r"(?:under|below|within|less than|up to|budget of)\s*$", re.I)
 DENIED_BEFORE = re.compile(r"(?:\bnot|n['’]t)\s+(?:priced at |at |for )?$", re.I)
 FOR_BEFORE_DISH = re.compile(r"^\s*for (?:the |our |an? |one |\d+ )?", re.I)
@@ -113,7 +117,23 @@ class PriceChecker:
         sentence = re.split(r"[.!?]\s", text[:start])[-1]
         return dish["base"], [sizes[""]] + ([sizes["kg"]] if KG.search(sentence) else [])
 
-    def _dish_problem(self, dish: dict, amount: float, text: str, start: int, end: int) -> str | None:
+    def _multiplied(self, dish: dict, price: float, amount: float, orders: dict[str, int],
+                    text: str, start: int, end: int) -> bool:
+        """True if the amount is this dish's price times the quantity ordered or written: "3 come to ₹360"."""
+        if EACH_AFTER.search(text[end:]):
+            return False
+        for name, qty in orders.items():
+            base, size = self.names.get(name.lower(), (None, ""))
+            if base == dish["base"] and self.sizes[base].get(size) == price and price * qty == amount:
+                return True
+        said = COMES_TO.search(text[:start])
+        if not said:
+            return False
+        qty = WORD_NUMBERS.get(said[1].lower()) or int(said[1])
+        return price * qty == amount
+
+    def _dish_problem(self, dish: dict, amount: float, orders: dict[str, int],
+                      text: str, start: int, end: int) -> str | None:
         if dish["base"] is None:
             return f'{rupees(amount)} is written next to "{dish["text"]}", which is not an exact dish name from the menu'
         name, prices = self._price(dish, text, start, end)
@@ -123,6 +143,8 @@ class PriceChecker:
             return f'{rupees(amount)} for "{name}" does not say Half or Full; give the size with the price'
         if prices[0] is None:
             return f'"{name}" has no fixed price; it is quoted on WhatsApp'
+        if any(p and self._multiplied(dish, p, amount, orders, text, start, end) for p in prices):
+            return None
         return f'{rupees(amount)} is written next to "{name}", but that dish is {rupees(prices[0])}'
 
     def _plan_problem(self, amount: float, text: str, start: int, end: int, dishes: list[dict]) -> str | None:
@@ -138,7 +160,8 @@ class PriceChecker:
         said = {"vegetarian": "veg", "non-veg": "chicken"}.get(words[-1].lower(), words[-1].lower()) if words else ""
         return None if said == diet else problem
 
-    def check(self, answer: str, question: str = "", total: float | None = None) -> list[str]:
+    def check(self, answer: str, question: str = "", total: float | None = None,
+              orders: dict[str, int] | None = None) -> list[str]:
         text = answer.replace("\u2013", "-").replace("\u2014", "-")
         asked = {to_number(n) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", question)}
         mentions = self._mentions(text)
@@ -158,7 +181,7 @@ class PriceChecker:
             chosen = [d for d in mentions if lead and d["start"] == end + lead.end()]
             if not chosen and before:
                 chosen = [before[-1]]
-                shared = re.match(r"\s*(?:each|apiece)\b", text[end:]) or re.search(r"\bare\b", text[before[-1]["end"]:start])
+                shared = EACH_AFTER.search(text[end:]) or re.search(r"\bare\b", text[before[-1]["end"]:start])
                 if shared:  # "Mutton Kosha, Mutton Masala and Mutton Bhuna at ₹399 each"
                     for d in reversed(before[:-1]):
                         if not JOINER.match(text[d["end"]:chosen[0]["start"]]):
@@ -168,8 +191,8 @@ class PriceChecker:
                 chosen = [d for d in mentions if d["start"] >= end and not re.search(r"[.!?]\s", text[end:d["start"]])][:1]
             if not chosen:
                 problems.append(f"{rupees(amount)} is not next to a dish name")
-            problems += [p for d in chosen if (p := self._dish_problem(d, amount, text, start, end))]
+            problems += [p for d in chosen if (p := self._dish_problem(d, amount, orders or {}, text, start, end))]
         problems = list(dict.fromkeys(problems))
         if problems:
-            problems[-1] += ". Write each price straight after the exact name of its own dish"
+            problems[-1] += ". Write each price straight after the exact name of its own dish, and leave totals to the system"
         return problems
