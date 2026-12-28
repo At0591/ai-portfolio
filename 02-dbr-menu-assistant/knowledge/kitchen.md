@@ -10,7 +10,7 @@ The kitchen is open every day for lunch from 12 PM to 4 PM and for dinner from 7
 
 The kitchen is at 58 D-6, SVP Nagar, Four Bungalows, Hanuman Mandir Lane, Andheri West, Mumbai 400053. It's a cloud kitchen for delivery.
 
-Direct delivery covers up to 5 km from Four Bungalows, subject to address confirmation. Areas served include Andheri West, Versova, Four Bungalows, Lokhandwala, Oshiwara, DN Nagar, Veera Desai Road and Yari Road. The delivery charge for direct orders is quoted for each address before payment.
+Direct delivery covers up to 3 km from Four Bungalows, subject to address confirmation. Areas served include Andheri West, Versova, Four Bungalows, Lokhandwala, Oshiwara, DN Nagar, Veera Desai Road and Yari Road. The delivery charge for direct orders is quoted for each address before payment.
 
 ## How to order
 
@@ -28,7 +28,7 @@ Biryani by the kilogram (1 kg serves 4 to 5) is for pre-order only and must be a
 
 ## Meal plans
 
-Prepaid thali meal plans deliver to one regular address within 5 km, at a fixed lunch or dinner slot. The price of a plan covers food only, and delivery is quoted separately. Customers send their area, start date and slot on WhatsApp, and the kitchen confirms coverage, the menu and any delivery charge before payment.
+Prepaid thali meal plans deliver to one regular address within 3 km, at a fixed lunch or dinner slot. The price of a plan covers food only, and delivery is quoted separately. Customers send their area, start date and slot on WhatsApp, and the kitchen confirms coverage, the menu and any delivery charge before payment.
 
 - 5-Meal Starter: veg thalis ₹579 (₹115.80 a meal) or chicken thalis ₹719 (₹143.80 a meal). Runs on consecutive selected days.
 - 22-Meal Work Month: veg thalis ₹2,499 (₹113.59 a meal) or chicken thalis ₹3,099 (₹140.86 a meal). Includes 2 pause credits.
