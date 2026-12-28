@@ -20,6 +20,7 @@ PLAN_LINE = re.compile(r"(\d+)-Meal [\w ]+: veg thalis ₹([\d,.]+) \(₹([\d,.]
 PLAN = re.compile(r"\b(\d+)[- ]?meals?\b", re.I)
 SIZE_AFTER = re.compile(r"^\s*(?:for|\()\s*(?:the |a )?(half|full)\b", re.I)
 SIZE_BETWEEN = re.compile(r"\b(Half|Full|(?:half|full)(?= (?:plate|portion|size|one|handi)))\b")
+SIZE_AFTER_NAME = re.compile(r"^ (Half|Full)\b")
 SIZE_BEFORE = re.compile(r"\b(half|full)\s+$", re.I)
 KG = re.compile(r"\b(?:\d+ ?)?(?:kg|kilo|kilogram)\b", re.I)
 KG_AFTER = re.compile(r"^\s*(?:per|a|/|for (?:1|a|one))\s*(?:kg|kilo|kilogram)\b", re.I)
@@ -31,8 +32,13 @@ WORD_NUMBERS = {w: n for n, w in enumerate("one two three four five six seven ei
 # "so 3 come to ₹360"
 COMES_TO = re.compile(r"(?<![₹\d,.\w])(\d+|" + "|".join(WORD_NUMBERS) + r")\b[^.₹\d]{0,60}?\bcomes? to\s*$", re.I)
 BUDGET_BEFORE = re.compile(r"(?:under|below|within|less than|up to|budget of)\s*$", re.I)
-DENIED_BEFORE = re.compile(r"(?:\bnot|n['’]t)\s+(?:priced at |at |for )?$", re.I)
-FOR_BEFORE_DISH = re.compile(r"^\s*for (?:the |our |an? |one |\d+ )?", re.I)
+DENIED_BEFORE = re.compile(r"(?:\bnot|n['\u2019]t)\s+(?:priced at |at |for )?$|(?:can['\u2019]t|cannot|unable to) (?:confirm|apply|offer|give|honou?r|match|accept)[^.₹]{0,25}$", re.I)
+# "₹249 for Chicken Lababdar" or "the ₹139 price is for the Chicken Dum Biryani - Half"
+FOR_BEFORE_DISH = re.compile(r"^\s*(?:for|(?:is|was) the price (?:of|for)|(?:price|one|rate|figure) (?:is|was|belongs to)(?: for| of)?) (?:the |our |an? |one |\d+ )?(?:half |full )?", re.I)
+# A customer's own number may be repeated to put it right, never to agree with it.
+QUOTED_AS_PRICE = re.compile(r"^[\s,:(-]*(?:(?:is|are|at|costs?|for|priced|only|just|still|on|direct|orders?|our)\b[\s,:(-]*)*$", re.I)
+ELSEWHERE = re.compile(r"\b(?:not|zomato|swiggy|magicpin|apps?|paid|charged|saw|seen|seeing|mentioned|friend|friend['’]s|you see)\b|n['’]t\b", re.I)
+AGREES = re.compile(r"\b(?:(?:can|i|we) confirm|confirmed|now|new price|offer|discount|special|honou?r|deal)\b", re.I)
 JOINER = re.compile(r"^(?:\s|,|&|\band\b|\bor\b)+$")
 NAME_RUN = re.compile(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b")
 # Capitalised words that are not part of a dish name.
@@ -83,6 +89,8 @@ class PriceChecker:
             if " " not in m[1] and not m[1][0].isupper():
                 continue  # "dal, rice and chapati" describes a meal; "Chapati" names the dish
             base, size = self.names[m[1].lower()]
+            if not size and "half" in self.sizes[base] and (after := SIZE_AFTER_NAME.search(text[m.end():])):
+                size = after[1].lower()  # "Chicken Dum Biryani Half", without the dash
             found.append({"start": m.start(), "end": m.end(), "text": m[0], "base": base, "size": size})
         # Blank out known dishes, then look for other capitalised names in what is left.
         rest = list(text)
@@ -147,6 +155,16 @@ class PriceChecker:
             return None
         return f'{rupees(amount)} is written next to "{name}", but that dish is {rupees(prices[0])}'
 
+    def _corrects_customer(self, dish: dict, amount: float, text: str, start: int, end: int) -> bool:
+        """True for "it is ₹249 here, so the ₹299 you saw may be the app price": the real price is
+        given too, and the customer's number is put down to an app or denied."""
+        if dish["base"] is None or QUOTED_AS_PRICE.search(text[dish["end"]:start]):
+            return False
+        prices = self._price(dish, text, start, end)[1]
+        stated = {to_number(m[1] or m[2]) for m in AMOUNT.finditer(text)}
+        sentence = re.split(r"[.!?]\s", text[:start])[-1] + re.split(r"[.!?](?:\s|$)", text[end:])[0]
+        return bool(stated & set(prices)) and bool(ELSEWHERE.search(sentence)) and not AGREES.search(sentence)
+
     def _plan_problem(self, amount: float, text: str, start: int, end: int, dishes: list[dict]) -> str | None:
         meals, diet = self.plans[amount]
         problem = f"{rupees(amount)} is the {meals}-meal plan with {diet} thalis; name that plan with the price"
@@ -191,6 +209,8 @@ class PriceChecker:
                 chosen = [d for d in mentions if d["start"] >= end and not re.search(r"[.!?]\s", text[end:d["start"]])][:1]
             if not chosen:
                 problems.append(f"{rupees(amount)} is not next to a dish name")
+            if amount in asked and chosen and all(self._corrects_customer(d, amount, text, start, end) for d in chosen):
+                continue
             problems += [p for d in chosen if (p := self._dish_problem(d, amount, orders or {}, text, start, end))]
         problems = list(dict.fromkeys(problems))
         if problems:

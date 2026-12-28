@@ -34,6 +34,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
 import rag
+from opening_hours import opening_note, opening_problems
 from price_check import PriceChecker
 
 HERE = Path(__file__).parent
@@ -273,10 +274,13 @@ class Assistant:
         hits = self.retrieve(question)
         context = "\n\n".join(f"[{h.doc.title}]\n{h.doc.text}" for h in hits)
         now = now or datetime.now(IST)
+        opening = opening_note(question, now)
         messages = [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": f"Current time in Mumbai: {now:%A %d %b %Y, %I:%M %p}\n\n"
-                                        f"MENU CONTEXT:\n{context}\n\nCUSTOMER MESSAGE:\n{question}"},
+                                        f"MENU CONTEXT:\n{context}\n\n"
+                                        + (opening + "\n\n" if opening else "")
+                                        + f"CUSTOMER MESSAGE:\n{question}"},
         ]
         result = Answer(question, "", None, [h.doc.title for h in hits])
         notes: list[str] = []
@@ -292,6 +296,7 @@ class Assistant:
                 summary, total, notes = price_order(reply.order_items, self.menu_names)
                 totals = {total} if total else set()
                 result.problems = check_reply(reply, hits, self.menu_names, totals, self.prices, question)
+                result.problems += opening_problems(question, reply.answer, now)
                 if not result.problems:
                     result.reply = reply
                     result.order_summary = summary

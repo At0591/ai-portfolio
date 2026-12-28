@@ -20,6 +20,9 @@ import pytest
 import assistant
 import evaluate
 import rag
+from datetime import datetime
+
+import opening_hours
 from assistant import Assistant, AssistantError, OrderLine, Reply
 from price_check import PriceChecker
 
@@ -112,6 +115,13 @@ def test_filter_party_lists_bulk_biryani():
     assert "Chicken Dum Biryani - Half" not in doc.text
 
 
+def test_filter_lists_every_roll_but_not_for_an_order():
+    items = rag.load_menu()["items"]
+    doc = rag.menu_filter("What rolls do you have?", items)
+    assert all(i["name"] in doc.text for i in items if "Roll" in i["name"]) and "(7 found)" in doc.text
+    assert rag.menu_filter("2 egg rolls please", items) is None
+
+
 def test_filter_skips_plain_questions():
     assert rag.menu_filter("what time do you open?", rag.load_menu()["items"]) is None
 
@@ -172,6 +182,28 @@ def test_links_in_answer_are_flagged(index):
     hits = bot.retrieve("mutton biryani half")
     r = Reply(in_scope=True, answer="Order at https://wa.me/123", cited_items=[])
     assert any("links" in p for p in assistant.check_reply(r, hits, bot.menu_names))
+
+
+# ------------------------------------------------------------------ opening hours
+
+HOURS_CASES = json.loads((HERE / "evals" / "hours_cases.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", HOURS_CASES, ids=[f"{c['question']} ({c['now']})" for c in HOURS_CASES])
+def test_opening_times_are_worked_out_in_code(case):
+    now = datetime.fromisoformat(f"2026-11-19T{case['now']}:00")
+    states = [not opening_hours.is_open(t) for _, t in opening_hours.asked_times(case["question"], now)]
+    assert (states[0] if len(states) == 1 else None) == case["closed"]
+    said_yes = opening_hours.opening_problems(case["question"], "Yes, you can order then.", now)
+    assert bool(said_yes) == (case["closed"] is True and "closed" not in case["question"])
+
+
+def test_yes_to_a_closed_time_is_rewritten(index):
+    yes = reply_json(answer="Yes, you can order at 5 PM. The kitchen is closed then.", cited_items=[])
+    no = reply_json(answer="The kitchen is closed at 5 PM. Dinner starts at 7 PM.", cited_items=[])
+    bot, client = make_bot(index, yes, no)
+    a = bot.ask("Can I order at 5 pm?")
+    assert client.calls == 2 and not a.fallback and a.text.startswith("The kitchen is closed")
 
 
 # ------------------------------------------------------------------ orders

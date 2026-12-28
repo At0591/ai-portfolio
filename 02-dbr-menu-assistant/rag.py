@@ -113,7 +113,7 @@ def menu_filter(question: str, items: list[dict]) -> Doc | None:
     """Answer list questions ("veg and not spicy", "under ₹150", "for a party") with plain code.
 
     Top-k search only returns a few dishes, so a question about every veg dish would miss most of
-    them. When the question names a diet, spice level, group size or budget, this adds one document
+    them. When the question names a diet, spice level, group size, budget or kind of dish, this adds one document
     listing every matching dish.
     """
     q = question.lower()
@@ -130,6 +130,10 @@ def menu_filter(question: str, items: list[dict]) -> Doc | None:
         rules.append(lambda i: (i["spice"] or 0) >= 3); label.append("spice level 3")
     if re.search(r"\bparty|parties|\bgroup\b|\bbulk\b|\b([5-9]|\d{2,}) (people|persons|guests|pax)|\b\d+ ?kg\b", q):
         rules.append(lambda i: i["pre_order_only"]); label.append("sold by the kilogram for groups (pre-order)")
+    kind = re.search(r"\b(?:what|which|any|all|list|show)\b.*\b(roll|kebab|thali|biryani)s\b", q)
+    if kind:  # "What rolls do you have?" needs every roll, not the closest few
+        word = kind.group(1)
+        rules.append(lambda i: word in i["name"].lower()); label.append(f"a {word}")
     budget = re.search(r"(?:under|below|less than|within|upto|up to|max)\s*(?:rs\.?|₹|inr)?\s*(\d{2,4})", q)
     if budget:
         limit = int(budget.group(1))

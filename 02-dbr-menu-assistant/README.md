@@ -48,17 +48,22 @@ The first reply's order summary and WhatsApp link come from code. The model only
 
 The file `evals/questions.jsonl` holds 29 questions. Each lists the facts a correct reply must contain and the phrases it must not contain. They cover prices, portions, veg dishes, hours, delivery areas and meal plans. Others test allergies, orders, a question with two parts, dishes we do not make, a prompt injection and an off-topic request. The script `evaluate.py` scores the replies by plain string matching, so every run is scored the same way.
 
-| Run on 19 Nov 2026 | Result |
+| Run on 28 Dec 2026 | Result |
 |---|---|
 | Search found the right documents | 29 of 29 questions |
 | Replies with every expected fact | 29 of 29 |
-| Cost for the whole run | $0.0095 |
-| Cost per answer | $0.00033 |
+| Cost for the whole run | $0.0108 |
+| Cost per answer | $0.00037 |
 | Time per answer | 1.7 seconds |
 
-Cost is the real figure OpenRouter reports for each call. At this rate, 1,000 customer questions would cost about 33 cents.
+Cost is the real figure OpenRouter reports for each call. At this rate, 1,000 customer questions would cost about 37 cents.
 
-Getting there took five fixes:
+The November runs also scored 29 of 29, but 2 of those passes were wrong. A review in December, reading every reply, found them:
+
+* Asked "Can I order at 5 pm?", the assistant said yes, then said the kitchen is closed at that time. The scorer only looked for the 7 PM opening time. Code now works out whether the kitchen is open (`opening_hours.py`) and gives the model the answer.
+* Asked which rolls we have, it left out at least 1 of the 7. The scorer accepted any 2. A question that asks for all rolls, kebabs or biryanis now gets the full list from the menu.
+
+Both test questions are stricter now. Before that, the first version took five fixes:
 
 * The first run passed 23 of the first 28 questions. In 4 replies the JSON stopped halfway. Claude Haiku 5.5 was spending hidden thinking tokens, about 300 per answer, which counted against the 600-token limit. With thinking turned off, those replies came back whole. It also halved the cost and cut the time per answer from 3.6 to 1.6 seconds.
 * The question about dessert found nothing, because that word appeared only in the menu section name. Each dish in the desserts, drinks, extras and bulk sections now carries a few plain words such as "something sweet" or "for parties".
@@ -138,12 +143,13 @@ Connecting it to WhatsApp means pointing a WhatsApp Business API webhook at this
 
 ## Tests
 
-The file `test_assistant.py` has 79 tests that run without the internet, the embedding model or an API key. The tests replace the embedding model with a word-hashing function and the LLM with a fake client. They cover:
+The file `test_assistant.py` has 119 tests that run without the internet, the embedding model or an API key. The tests replace the embedding model with a word-hashing function and the LLM with a fake client. They cover:
 
 * loading the menu and the kitchen notes
 * the veg, spice, budget and party filters
 * the dish and price checks, the rewrite and the fallback
-* 52 example replies with right and wrong prices, plus every dish on the menu against every other price
+* 68 example replies with right and wrong prices, plus every dish on the menu against every other price
+* 22 questions about opening times
 * order totals, custom quotes, pre-order notes and the WhatsApp link
 * the API, including the token check
 * the evaluation set, the scorer and the n8n workflow file
