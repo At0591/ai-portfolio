@@ -3,9 +3,10 @@
 For each customer message it:
   1. Finds the relevant dishes and kitchen details with local search (rag.py). No API cost.
   2. Asks an LLM once for a short reply as JSON, using only those search results.
-  3. Checks the reply in code: every dish it names must exist, and every rupee amount must
-     come from the menu or from a total the code worked out. A failed check gets one rewrite,
-     then a safe fallback that sends the customer to the kitchen.
+  3. Checks the reply in code: every dish it lists must exist, and every rupee amount must be
+     the menu price of the dish or meal plan it is written next to (price_check.py), or a total
+     the code worked out. A failed check gets one rewrite, then a safe fallback that sends the
+     customer to the kitchen.
   4. If the customer wants to order, the code (not the model) prices the order and builds a
      WhatsApp link with the order summary filled in. Ordering itself happens on Zomato, Swiggy,
      Magicpin or WhatsApp; the assistant never takes payment.
@@ -33,6 +34,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
 import rag
+from price_check import PriceChecker
 
 HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")
@@ -131,7 +133,8 @@ def allowed_amounts(context: str, extra: set[float] = frozenset()) -> set[float]
 
 
 def check_reply(reply: Reply, hits: list[rag.Hit], menu_names: dict[str, dict],
-                extra_amounts: set[float] = frozenset()) -> list[str]:
+                extra_amounts: set[float] = frozenset(), prices: PriceChecker | None = None,
+                question: str = "") -> list[str]:
     """Find claims the context doesn't support. Returns a list of problems for the rewrite prompt."""
     context = "\n".join(h.doc.text for h in hits)
     problems = []
@@ -144,6 +147,9 @@ def check_reply(reply: Reply, hits: list[rag.Hit], menu_names: dict[str, dict],
     if bad:
         problems.append("these amounts are not in the menu context: " + ", ".join(f"₹{a:g}" for a in bad)
                         + ". Quote only menu prices and leave totals to the system")
+    else:  # real amounts, but are they next to the right dish?
+        prices = prices or PriceChecker(list(menu_names.values()), context)
+        problems += prices.check(reply.answer, question, next(iter(extra_amounts), None))
     if len(reply.answer.split()) > 120:
         problems.append("answer is too long; keep it under 90 words")
     if re.search(r"https?://|wa\.me|\+91", reply.answer):
@@ -210,6 +216,7 @@ class Assistant:
         self.k = k
         self.restaurant = self.menu["restaurant"]
         self.menu_names = {i["name"].lower(): i for i in self.menu["items"]}
+        self.prices = PriceChecker(self.menu["items"], "\n".join(d.text for d in rag.load_documents(self.menu)))
 
     def _index(self) -> rag.MenuIndex:
         if self.index is None:
@@ -282,7 +289,7 @@ class Assistant:
             else:
                 summary, total, notes = price_order(reply.order_items, self.menu_names)
                 totals = {total} if total else set()
-                result.problems = check_reply(reply, hits, self.menu_names, totals)
+                result.problems = check_reply(reply, hits, self.menu_names, totals, self.prices, question)
                 if not result.problems:
                     result.reply = reply
                     result.order_summary = summary

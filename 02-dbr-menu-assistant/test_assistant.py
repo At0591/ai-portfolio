@@ -21,6 +21,7 @@ import assistant
 import evaluate
 import rag
 from assistant import Assistant, AssistantError, OrderLine, Reply
+from price_check import PriceChecker
 
 HERE = Path(__file__).parent
 
@@ -129,6 +130,40 @@ def test_invented_dish_and_price_are_flagged(index):
     problems = " ".join(assistant.check_reply(bad, hits, bot.menu_names))
     assert '"Butter Chicken" is not a dish' in problems
     assert "₹199" in problems and "₹250" in problems
+
+
+@pytest.fixture(scope="module")
+def prices():
+    return PriceChecker(rag.load_menu()["items"], "\n".join(d.text for d in rag.load_documents()))
+
+
+PRICE_CASES = json.loads((HERE / "evals" / "price_cases.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", PRICE_CASES, ids=[c["answer"][:60] for c in PRICE_CASES])
+def test_each_price_must_belong_to_its_own_dish(prices, case):
+    problems = prices.check(case["answer"], case.get("question", ""), case.get("total"))
+    assert (not problems) == case["ok"], problems
+
+
+def test_every_dish_accepts_only_its_own_price(prices):
+    items = [i for i in rag.load_menu()["items"] if i["price_inr"] is not None]
+    amounts = {i["price_inr"] for i in items} | {579, 2499}
+    for item in items:
+        for amount in amounts:
+            passed = not prices.check(f"{item['name']} is ₹{amount:,}.")
+            assert passed == (amount == item["price_inr"]), (item["name"], amount)
+
+
+def test_all_three_meal_plans_are_read_from_the_kitchen_notes(prices):
+    assert {meals for meals, _ in prices.plans.values()} == {"5", "22", "26"} and len(prices.plans) == 12
+
+
+def test_real_price_on_the_wrong_dish_never_reaches_the_customer(index):
+    bad = reply_json(answer="Mutton Dum Biryani - Half is ₹399.")
+    bot, client = make_bot(index, bad, bad)
+    a = bot.ask("half mutton biryani price")
+    assert client.calls == 2 and a.fallback and "₹399" not in a.text
 
 
 def test_links_in_answer_are_flagged(index):

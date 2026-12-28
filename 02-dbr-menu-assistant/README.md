@@ -10,7 +10,7 @@ This assistant answers them from the kitchen's real menu of 79 dishes. It also k
 2. `rag.py` turns each dish and each kitchen section into a short document. A small embedding model that runs on the laptop (BGE small, through fastembed) turns them into vectors, which go into a FAISS index.
 3. For each question, the search returns the 8 closest documents. Questions about a diet, a spice level, a budget or a group size also get a list from plain code covering the whole menu. Top-8 search alone would miss most of the answers to "anything veg and not spicy under 150 rupees?".
 4. The LLM gets the search results and the question and returns JSON with the reply, the dishes it named and any order. It runs once per question.
-5. Code checks the reply. Every dish it names must be on the menu, and every rupee amount must appear in the search results. A reply that fails gets one rewrite. If that fails too, the customer gets a short message pointing them to the kitchen on WhatsApp.
+5. Code checks the reply. Every dish it lists must be on the menu. Every rupee amount must be the menu price of the dish or meal plan written next to it (`price_check.py`). A reply that fails gets one rewrite. If that fails too, the customer gets a short message pointing them to the kitchen on WhatsApp.
 6. Code adds the order total, the Zomato, Swiggy and Magicpin links and a WhatsApp link with the order filled in. The model never adds up prices or writes links.
 
 A small FastAPI endpoint runs all of this. In n8n, a webhook passes each message to the endpoint and returns the reply.
@@ -72,7 +72,7 @@ I also tried boosting dishes whose names appear in the question. Search results 
 
 The menu is small and changes rarely, so the knowledge base is two files in the repo. A hosted vector database would add an account and a monthly bill for 90 documents. The embedding model runs on the laptop, and there is no charge per question.
 
-Prices are where a wrong answer does real harm, and code checks every one. The model can quote only amounts it was shown, and totals come from code. An order still goes through Zomato, Swiggy, Magicpin or the kitchen on WhatsApp. The assistant takes no payment and stores nothing about the customer.
+Prices are where a wrong answer does real harm, so code checks each rupee amount in a reply. The first version only asked whether an amount was on the menu. A review in December 2026 found the gap. A reply giving ₹139 for the half mutton biryani passed, because the half chicken biryani costs ₹139. The check now ties each amount to its own dish and size, and the wrong price is caught. Order totals come from code. An order still goes through Zomato, Swiggy, Magicpin or the kitchen on WhatsApp. The assistant takes no payment and stores nothing about the customer.
 
 The customer's message is treated as untrusted text. The prompt tells the model to ignore instructions inside it, and the price check catches a reply that repeats an invented price anyway.
 
@@ -138,11 +138,12 @@ Connecting it to WhatsApp means pointing a WhatsApp Business API webhook at this
 
 ## Tests
 
-The file `test_assistant.py` has 24 tests that run without the internet, the embedding model or an API key. The tests replace the embedding model with a word-hashing function and the LLM with a fake client. They cover:
+The file `test_assistant.py` has 71 tests that run without the internet, the embedding model or an API key. The tests replace the embedding model with a word-hashing function and the LLM with a fake client. They cover:
 
 * loading the menu and the kitchen notes
 * the veg, spice, budget and party filters
 * the dish and price checks, the rewrite and the fallback
+* 44 example replies with right and wrong prices, plus every dish on the menu against every other price
 * order totals, custom quotes, pre-order notes and the WhatsApp link
 * the API, including the token check
 * the evaluation set, the scorer and the n8n workflow file
